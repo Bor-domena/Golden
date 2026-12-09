@@ -139,6 +139,8 @@ function Sync-Once([string]$Folder) {
 
 if ($Mode -eq 'Uninstall') {
     Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+    $startupCommand = Join-Path ([Environment]::GetFolderPath('Startup')) 'GoldRepeatSync.cmd'
+    Remove-Item -LiteralPath $startupCommand -Force -ErrorAction SilentlyContinue
     Write-Host 'Automaticka synchronizace byla odebrana.'
     exit 0
 }
@@ -162,9 +164,22 @@ if ($Mode -eq 'Install') {
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User ("{0}\{1}" -f $env:USERDOMAIN, $env:USERNAME)
     $principal = New-ScheduledTaskPrincipal -UserId ("{0}\{1}" -f $env:USERDOMAIN, $env:USERNAME) -LogonType Interactive -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable
-    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Stahuje Gold Repeat prikaz z GitHubu kazdou minutu.' -Force | Out-Null
-    Start-ScheduledTask -TaskName $taskName
-    Write-Host 'Hotovo. Synchronizace se spusti pri prihlaseni do Windows a kontroluje GitHub kazdou minutu.' -ForegroundColor Green
+    $taskCreated = $false
+    try {
+        Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Stahuje Gold Repeat prikaz z GitHubu kazdou minutu.' -Force | Out-Null
+        Start-ScheduledTask -TaskName $taskName
+        $taskCreated = $true
+    } catch {
+        $startupCommand = Join-Path ([Environment]::GetFolderPath('Startup')) 'GoldRepeatSync.cmd'
+        $commandLine = 'powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -Mode Watch -TargetFiles "{1}"' -f $installedScript, $TargetFiles
+        Set-Content -LiteralPath $startupCommand -Value "@echo off`r`nstart `"`" /min $commandLine`r`n" -Encoding ASCII
+        Write-Log "Planovac uloh nebyl dostupny; pouzita slozka Po spusteni: $($_.Exception.Message)"
+    }
+    if ($taskCreated) {
+        Write-Host 'Hotovo. Synchronizace se spusti pri prihlaseni do Windows a kontroluje GitHub kazdou minutu.' -ForegroundColor Green
+    } else {
+        Write-Host 'Hotovo. Synchronizace se spusti po prihlaseni pres slozku Po spusteni a kontroluje GitHub kazdou minutu.' -ForegroundColor Green
+    }
     Write-Host "Log: $logPath"
     exit 0
 }
