@@ -1,0 +1,25 @@
+GOLD REPEAT - AUTOMATICKA SYNCHRONIZACE MT4
+
+Co dela:
+- Pri prihlaseni do Windows spusti synchronizacni skript.
+- Kazdou minutu kontroluje goldrepeat_command.txt v repozitari Bor-domena/Golden.
+- Kdyz se zmeni konfigurace a zvysi se ID, ulozi novou verzi do zvolene slozky MT4.
+- Pred prepsanim vytvori zalohu puvodniho souboru vedle nej.
+- Nesynchronizuje zisk, otevrene pozice ani stav uctu. Prenasi jen prikazy z GitHubu do MT4.
+
+Jednorazove nastaveni na pocitaci:
+1. Stahni Install_GoldRepeatSync.cmd a GoldRepeatSync.ps1 do stejne slozky.
+2. Spust Install_GoldRepeatSync.cmd.
+3. Vyber slozku MT4, kterou pouziva EA. V MT4 ji najdes pres Soubor > Otevrit datovou slozku > MQL4 > Files.
+4. Installer ukaze konfiguraci, kterou nahraje. Pro potvrzeni napis ANO.
+5. Synchronizace se spusti pri prihlaseni do Windows a pak kontroluje GitHub jednou za minutu.
+
+Ukonceni synchronizace:
+Spust GoldRepeatSync.ps1 s parametrem -Mode Uninstall v PowerShellu.
+
+Dulezite:
+- Soubor goldrepeat_command.txt v repozitari musi mit pri kazde zmene zvysene ID.
+- Ulozeni nastaveni v mobilni strance samo nezmeni soubor v GitHubu. Mobilni stranka ted uklada lokalne do prohlizece; do repozitare musi byt nova konfigurace zapsana samostatne.
+- Synchronizace funguje jen kdyz je pocitac zapnuty a uzivatel prihlaseny do Windows.
+- Je-li v MT4 EA aktivni a konfigurace obsahuje MASTER=1 a zapnuty repeat, po nacteni muze podle ceny otevrit demo obchod.
+- EA nemusi mit v MT4 povolen WebRequest pro tento synchronizator; soubor stahuje Windows PowerShell mimo MT4.
