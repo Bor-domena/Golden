@@ -28,6 +28,7 @@
 <div class="metric"><small>Uzavřený výsledek</small><strong id="closedPnl">—</strong></div>
 <div class="metric"><small>Uzavřené obchody</small><strong id="closedCount">—</strong></div>
 <div class="metric"><small>Volná marže</small><strong id="freeMargin">—</strong></div>
+<div class="metric"><small>Použitá marže</small><strong id="margin">—</strong></div>
 </div>
 <div id="accountMeta" class="status">MT4 zatím neposílá stav účtu. Nahraj soubor stavu EA.</div>
 <button class="gold full" id="loadStatus">NAHRÁT STAV EA (JSON)</button>
@@ -89,13 +90,13 @@ function readConfig(){document.querySelectorAll('#rows [data-i]').forEach(functi
 function money(value,currency){const n=Number(value);if(!Number.isFinite(n))return '—';try{return new Intl.NumberFormat('cs-CZ',{style:'currency',currency:currency||'USD',maximumFractionDigits:2}).format(n)}catch(e){return n.toFixed(2)+' '+(currency||'USD')}}
 function renderStatus(){
  const badge=$('connectionBadge');
- if(!accountStatus||!accountStatus.account){badge.textContent='EA nepřipojena';badge.className='badge';$('accountMeta').textContent='MT4 zatím neposílá stav účtu. Nahraj soubor stavu EA.';$('balance').textContent=$('equity').textContent=$('openPnl').textContent=$('closedPnl').textContent=$('closedCount').textContent=$('freeMargin').textContent='—';$('repeatStatus').innerHTML='<tr><td colspan="6" class="empty">Čeká se na stav EA</td></tr>';$('historyRows').innerHTML='<tr><td colspan="7" class="empty">Historie zatím není k dispozici</td></tr>';return}
+ if(!accountStatus||!accountStatus.account){badge.textContent='EA nepřipojena';badge.className='badge';$('accountMeta').textContent='MT4 zatím neposílá stav účtu. Nahraj soubor stavu EA.';$('balance').textContent=$('equity').textContent=$('openPnl').textContent=$('closedPnl').textContent=$('closedCount').textContent=$('freeMargin').textContent=$('margin').textContent='—';$('repeatStatus').innerHTML='<tr><td colspan="6" class="empty">Čeká se na stav EA</td></tr>';$('historyRows').innerHTML='<tr><td colspan="7" class="empty">Historie zatím není k dispozici</td></tr>';return}
  const a=accountStatus.account,cur=a.currency||'USD',updated=accountStatus.updatedAt||accountStatus.lastSeen||'';
  const age=updated?Date.now()-new Date(updated).getTime():Infinity;
  const isFresh=Number.isFinite(age)&&age<180000;
- const mode=(accountStatus.connection&&accountStatus.connection.accountMode)||a.mode||'DEMO';
- badge.textContent=isFresh?(mode+' · online'):('Stav starý · '+mode);badge.className='badge '+(isFresh?'on':'');
- $('balance').textContent=money(a.balance,cur);$('equity').textContent=money(a.equity,cur);$('openPnl').textContent=money(a.openPnl,cur);$('closedPnl').textContent=money(a.closedPnl,cur);$('closedCount').textContent=Number(a.closedCount||0).toLocaleString('cs-CZ');$('freeMargin').textContent=money(a.freeMargin,cur);
+ const connection=accountStatus.connection||{},mode=String(connection.accountMode||a.mode||'DEMO').toUpperCase(),connected=connection.eaConnected!==false,ready=isFresh&&connected&&mode==='DEMO';
+ badge.textContent=!connected?'EA odpojena':(!isFresh?'Stav starý · '+mode:(mode==='LIVE'?'LIVE účet · zkontroluj':mode+' · online'));badge.className='badge '+(ready?'on':'');
+ $('balance').textContent=money(a.balance,cur);$('equity').textContent=money(a.equity,cur);$('openPnl').textContent=money(a.openPnl,cur);$('closedPnl').textContent=money(a.closedPnl,cur);$('closedCount').textContent=Number(a.closedCount||0).toLocaleString('cs-CZ');$('freeMargin').textContent=money(a.freeMargin,cur);$('margin').textContent=money(a.margin,cur);
  const readAt=(accountStatus.connection&&accountStatus.connection.lastConfigRead)||accountStatus.lastConfigRead||'nezjištěno';
  $('accountMeta').textContent='Poslední data: '+(updated?new Date(updated).toLocaleString('cs-CZ'):'nezjištěno')+' · Konfigurace ID '+(accountStatus.configId||'—')+' · Poslední načtení příkazu: '+readAt+' · Symbol '+((accountStatus.connection&&accountStatus.connection.symbol)||a.symbol||'—');
  const reps=Array.isArray(accountStatus.repeats)?accountStatus.repeats:[];
