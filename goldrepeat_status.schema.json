@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gold Repeat EA status",
+  "type": "object",
+  "required": ["schemaVersion", "updatedAt", "configId", "connection", "account", "repeats", "history"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "configId": { "type": ["integer", "string"] },
+    "connection": {
+      "type": "object",
+      "required": ["eaConnected", "accountMode", "symbol", "lastConfigRead"],
+      "properties": {
+        "eaConnected": { "type": "boolean" },
+        "accountMode": { "type": "string", "enum": ["DEMO", "LIVE", "UNKNOWN"] },
+        "symbol": { "type": "string" },
+        "lastConfigRead": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "account": {
+      "type": "object",
+      "required": ["currency", "balance", "equity", "margin", "freeMargin", "openPnl", "closedPnl", "closedCount"],
+      "properties": {
+        "currency": { "type": "string" },
+        "balance": { "type": "number" },
+        "equity": { "type": "number" },
+        "margin": { "type": "number" },
+        "freeMargin": { "type": "number" },
+        "openPnl": { "type": "number" },
+        "closedPnl": { "type": "number" },
+        "closedCount": { "type": "integer", "minimum": 0 },
+        "contractSize": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "repeats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "state", "lot", "buyPrice", "targetPrice", "openPnl"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^R([1-9]|10)$" },
+          "state": { "type": "string", "enum": ["waiting", "open", "closed", "disabled", "error"] },
+          "lot": { "type": "number", "minimum": 0 },
+          "buyPrice": { "type": "number", "minimum": 0 },
+          "targetPrice": { "type": "number", "minimum": 0 },
+          "openPnl": { "type": "number" },
+          "ticket": { "type": ["integer", "string", "null"] },
+          "openPrice": { "type": ["number", "null"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "history": {
+      "description": "Closed trades ordered oldest first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["closedAt", "repeat", "side", "lot", "openPrice", "closePrice", "pnl"],
+        "properties": {
+          "closedAt": { "type": "string", "format": "date-time" },
+          "repeat": { "type": "string" },
+          "side": { "type": "string", "enum": ["BUY", "SELL"] },
+          "lot": { "type": "number", "minimum": 0 },
+          "openPrice": { "type": "number" },
+          "closePrice": { "type": "number" },
+          "pnl": { "type": "number" },
+          "ticket": { "type": ["integer", "string"] }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
